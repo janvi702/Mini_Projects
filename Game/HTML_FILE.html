@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic Tac Toe</title>
+    <!-- Load Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Theme & Animations */
+        :root {
+            --bg-gradient: radial-gradient(circle at top left, #1e293b, #0f172a);
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --cell-bg: rgba(15, 23, 42, 0.6);
+            --cell-hover: rgba(51, 65, 85, 0.8);
+            --x-color: #38bdf8;
+            --x-glow: rgba(56, 189, 248, 0.4);
+            --o-color: #fb7185;
+            --o-glow: rgba(251, 113, 133, 0.4);
+            --win-bg: rgba(16, 185, 129, 0.2);
+            --win-border: #10b981;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            color: #f8fafc;
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Glassmorphism Container */
+        .glass-panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Game Board Cells */
+        .cell {
+            background: var(--cell-bg);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            aspect-ratio: 1 / 1;
+        }
+
+        .cell:not(.taken):not(.game-over):hover {
+            background: var(--cell-hover);
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+        }
+
+        .cell:not(.taken):not(.game-over):active {
+            transform: scale(0.95);
+        }
+
+        /* SVG Drawing Animations for X and O */
+        .mark-svg {
+            width: 55%;
+            height: 55%;
+            overflow: visible;
+        }
+
+        .x-line {
+            stroke: var(--x-color);
+            stroke-width: 10;
+            stroke-linecap: round;
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+            animation: drawMark 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            filter: drop-shadow(0 0 8px var(--x-glow));
+        }
+
+        .x-line-2 {
+            animation-delay: 0.1s;
+        }
+
+        .o-circle {
+            stroke: var(--o-color);
+            stroke-width: 10;
+            stroke-linecap: round;
+            fill: none;
+            stroke-dasharray: 220;
+            stroke-dashoffset: 220;
+            animation: drawMark 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            filter: drop-shadow(0 0 8px var(--o-glow));
+        }
+
+        @keyframes drawMark {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        /* Winning Cell Highlight */
+        .cell.win {
+            background: var(--win-bg);
+            border-color: var(--win-border);
+            animation: pulseWin 1.5s infinite ease-in-out;
+        }
+
+        @keyframes pulseWin {
+            0%, 100% {
+                box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 25px rgba(16, 185, 129, 0.5);
+                transform: scale(1.03);
+            }
+        }
+
+        /* Winning Strike Line Overlay */
+        .win-line {
+            position: absolute;
+            background: linear-gradient(90deg, #34d399, #10b981);
+            border-radius: 999px;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.8);
+            pointer-events: none;
+            z-index: 10;
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-origin: left center;
+        }
+
+        /* Score Card Active Indicator */
+        .score-card {
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .score-card.active-x {
+            border-color: var(--x-color);
+            background: rgba(56, 189, 248, 0.1);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.15);
+        }
+
+        .score-card.active-o {
+            border-color: var(--o-color);
+            background: rgba(251, 113, 133, 0.1);
+            box-shadow: 0 0 20px rgba(251, 113, 133, 0.15);
+        }
+
+        /* Custom Button Styling */
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            box-shadow: 0 4px 14px 0 rgba(37, 99, 235, 0.39);
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5);
+            filter: brightness(1.1);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0) scale(0.97);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.97);
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-6">
+
+    <!-- Main Game Card -->
+    <main class="glass-panel w-full max-w-md rounded-3xl p-6 sm:p-8 flex flex-col gap-6">
+        
+        <!-- Header & Title -->
+        <header class="text-center">
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-sky-400 via-indigo-300 to-rose-400 bg-clip-text text-transparent">
+                TIC TAC TOE
+            </h1>
+            <p class="text-slate-400 text-xs sm:text-sm mt-1">Classic two-player strategy</p>
+        </header>
+
+        <!-- Scoreboard -->
+        <section aria-label="Scoreboard" class="grid grid-cols-3 gap-3">
+            <!-- Player X Score -->
+            <div id="card-x" class="score-card active-x rounded-2xl p-3 text-center bg-slate-900/50">
+                <div class="text-xs font-bold uppercase tracking-wider text-sky-400">Player X</div>
+                <div id="score-x" class="text-2xl font-extrabold text-white mt-0.5">0</div>
+            </div>
+
+            <!-- Draws Score -->
+            <div id="card-draw" class="score-card rounded-2xl p-3 text-center bg-slate-900/50">
+                <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Draws</div>
+                <div id="score-draw" class="text-2xl font-extrabold text-slate-200 mt-0.5">0</div>
+            </div>
+
+            <!-- Player O Score -->
+            <div id="card-o" class="score-card rounded-2xl p-3 text-center bg-slate-900/50">
+                <div class="text-xs font-bold uppercase tracking-wider text-rose-400">Player O</div>
+                <div id="score-o" class="text-2xl font-extrabold text-white mt-0.5">0</div>
+            </div>
+        </section>
+
+        <!-- Status / Turn Indicator -->
+        <div class="flex items-center justify-center">
+            <div id="status-banner" class="px-5 py-2.5 rounded-full bg-slate-900/80 border border-slate-700/60 flex items-center gap-2.5 shadow-inner transition-all duration-300">
+                <span id="turn-dot" class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
+                <span id="status-text" class="text-sm sm:text-base font-semibold tracking-wide text-slate-100">
+                    Player <span class="text-sky-400 font-bold">X</span>'s Turn
+                </span>
+            </div>
+        </div>
+
+        <!-- 3x3 Game Board Container -->
+        <div class="relative w-full aspect-square max-w-[340px] mx-auto">
+            <div id="board" class="grid grid-cols-3 gap-3 w-full h-full" role="grid" aria-label="Tic Tac Toe Board">
+                <!-- 9 Interactive Cells -->
+                <button class="cell rounded-2xl flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-sky-400/50" data-index="0" aria-label="Row 1 Column 1"></button>
+                <button class="cell rounded-2xl flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-sky-400/50" data-index="1" aria-label="Row 1 Column 2"></button>
+                <button class="cell rounded-2xl flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-sky-400/50" data-index="2" aria-label="Row 1 Column 3"></button>
+                <button class="cell rounded-2xl flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-sky-400/50" data-index="3" aria-label="Row 2 Column 1"></button>
+                <button class="cell rounded-2xl flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-sky-400/50" data-index="4" aria-label="Row 2 Column 2"></button>
+                <button class="cell rounded-2xl flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-sky-400/50" data-index="5" aria-label="Row 2 Column 3"></button>
+                <button class="cell rounded-2xl flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-sky-400/50" data-index="6" aria-label="Row 3 Column 1"></button>
+                <button class="cell rounded-2xl flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-sky-400/50" data-index="7" aria-label="Row 3 Column 2"></button>
+                <button class="cell rounded-2xl flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-sky-400/50" data-index="8" aria-label="Row 3 Column 3"></button>
+            </div>
+            <!-- Dynamic Winning Strike-through Line -->
+            <div id="win-line" class="win-line hidden"></div>
+        </div>
+
+        <!-- Action Controls -->
+        <footer class="flex items-center gap-3 pt-1">
+            <button id="new-game-btn" class="btn-primary flex-1 py-3 px-4 rounded-xl font-semibold text-sm sm:text-base text-white flex items-center justify-center gap-2 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                New Round
+            </button>
+            <button id="reset-scores-btn" class="btn-secondary py-3 px-4 rounded-xl font-semibold text-sm sm:text-base text-slate-300 hover:text-white cursor-pointer" title="Reset All Scores">
+                Reset Scores
+            </button>
+        </footer>
+
+    </main>
+
+    <script>
+        /**
+         * Tic Tac Toe Game Logic & UI Controller
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM Elements
+            const boardEl = document.getElementById('board');
+            const cells = Array.from(document.querySelectorAll('.cell'));
+            const statusText = document.getElementById('status-text');
+            const turnDot = document.getElementById('turn-dot');
+            const winLine = document.getElementById('win-line');
+            const newGameBtn = document.getElementById('new-game-btn');
+            const resetScoresBtn = document.getElementById('reset-scores-btn');
+
+            // Scoreboard Elements
+            const scoreXEl = document.getElementById('score-x');
+            const scoreOEl = document.getElementById('score-o');
+            const scoreDrawEl = document.getElementById('score-draw');
+            const cardX = document.getElementById('card-x');
+            const cardO = document.getElementById('card-o');
+
+            // Game State
+            let boardState = Array(9).fill(null);
+            let currentPlayer = 'X';
+            let startingPlayer = 'X';
+            let isGameActive = true;
+            let scores = { X: 0, O: 0, draw: 0 };
+
+            // Winning Combinations & Line Geometry (percentages relative to board container)
+            const WINNING_CONDITIONS = [
+                { combo: [0, 1, 2], line: { top: '16.66%', left: '5%', width: '90%', rotate: '0deg' } },    // Top row
+                { combo: [3, 4, 5], line: { top: '50%', left: '5%', width: '90%', rotate: '0deg' } },       // Middle row
+                { combo: [6, 7, 8], line: { top: '83.33%', left: '5%', width: '90%', rotate: '0deg' } },    // Bottom row
+                { combo: [0, 3, 6], line: { top: '5%', left: '16.66%', width: '90%', rotate: '90deg' } },   // Left col
+                { combo: [1, 4, 7], line: { top: '5%', left: '50%', width: '90%', rotate: '90deg' } },      // Middle col
+                { combo: [2, 5, 8], line: { top: '5%', left: '83.33%', width: '90%', rotate: '90deg' } },   // Right col
+                { combo: [0, 4, 8], line: { top: '8%', left: '8%', width: '118%', rotate: '45deg' } },      // Main diagonal
+                { combo: [2, 4, 6], line: { top: '92%', left: '8%', width: '118%', rotate: '-45deg' } }     // Anti-diagonal
+            ];
+
+            // SVG Templates for Crisp Animated Marks
+            const SVG_MARKS = {
+                X: `
+                    <svg class="mark-svg" viewBox="0 0 100 100" aria-hidden="true">
+                        <line class="x-line" x1="20" y1="20" x2="80" y2="80" />
+                        <line class="x-line x-line-2" x1="80" y1="20" x2="20" y2="80" />
+                    </svg>
+                `,
+                O: `
+                    <svg class="mark-svg" viewBox="0 0 100 100" aria-hidden="true">
+                        <circle class="o-circle" cx="50" cy="50" r="34" />
+                    </svg>
+                `
+            };
+
+            /**
+             * Handles a player clicking or tapping a cell
+             */
+            function handleCellClick(event) {
+                const cell = event.currentTarget;
+                const index = parseInt(cell.getAttribute('data-index'), 10);
+
+                // Ignore if cell is already taken or game has ended
+                if (boardState[index] !== null || !isGameActive) {
+                    return;
+                }
+
+                // Update state & render mark
+                boardState[index] = currentPlayer;
+                cell.innerHTML = SVG_MARKS[currentPlayer];
+                cell.classList.add('taken');
+                cell.setAttribute('aria-label', `Row ${Math.floor(index / 3) + 1} Column ${(index % 3) + 1}, occupied by ${currentPlayer}`);
+
+                // Evaluate board outcome
+                checkResult();
+            }
+
+            /**
+             * Checks for a win, draw, or continues to next turn
+             */
+            function checkResult() {
+                let winningMatch = null;
+
+                for (const condition of WINNING_CONDITIONS) {
+                    const [a, b, c] = condition.combo;
+                    if (
+                        boardState[a] &&
+                        boardState[a] === boardState[b] &&
+                        boardState[a] === boardState[c]
+                    ) {
+                        winningMatch = condition;
+                        break;
+                    }
+                }
+
+                if (winningMatch) {
+                    handleWin(winningMatch);
+                    return;
+                }
+
+                // Check for draw (no null cells remaining)
+                if (!boardState.includes(null)) {
+                    handleDraw();
+                    return;
+                }
+
+                // Switch active player
+                currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                updateTurnUI();
+            }
+
+            /**
+             * Handles winning state, highlights cells, draws line, and increments score
+             */
+            function handleWin(winningMatch) {
+                isGameActive = false;
+                cells.forEach(c => c.classList.add('game-over'));
+
+                // Highlight winning cells
+                winningMatch.combo.forEach(index => {
+                    cells[index].classList.add('win');
+                });
+
+                // Render animated strike-through line
+                drawWinLine(winningMatch.line);
+
+                // Update score
+                scores[currentPlayer]++;
+                updateScoreboard();
+
+                // Update status banner
+                const colorClass = currentPlayer === 'X' ? 'text-sky-400' : 'text-rose-400';
+                turnDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                statusText.innerHTML = `Player <span class="${colorClass} font-bold">${currentPlayer}</span> Wins!`;
+            }
+
+            /**
+             * Positions and animates the winning line across the 3x3 grid
+             */
+            function drawWinLine(coords) {
+                winLine.style.top = coords.top;
+                winLine.style.left = coords.left;
+                winLine.style.height = '6px';
+                winLine.style.width = '0px';
+                winLine.style.transform = `translateY(-50%) rotate(${coords.rotate})`;
+                winLine.classList.remove('hidden');
+
+                // Trigger reflow to animate width expansion smoothly
+                requestAnimationFrame(() => {
+                    winLine.style.width = coords.width;
+                });
+            }
+
+            /**
+             * Handles draw state
+             */
+            function handleDraw() {
+                isGameActive = false;
+                cells.forEach(c => c.classList.add('game-over'));
+
+                scores.draw++;
+                updateScoreboard();
+
+                turnDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+                statusText.innerHTML = `<span class="text-amber-300 font-bold">It's a Draw!</span>`;
+                cardX.classList.remove('active-x');
+                cardO.classList.remove('active-o');
+            }
+
+            /**
+             * Updates the turn banner and active player glow on the scoreboard
+             */
+            function updateTurnUI() {
+                if (currentPlayer === 'X') {
+                    turnDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse';
+                    statusText.innerHTML = `Player <span class="text-sky-400 font-bold">X</span>'s Turn`;
+                    cardX.classList.add('active-x');
+                    cardO.classList.remove('active-o');
+                } else {
+                    turnDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 animate-pulse';
+                    statusText.innerHTML = `Player <span class="text-rose-400 font-bold">O</span>'s Turn`;
+                    cardO.classList.add('active-o');
+                    cardX.classList.remove('active-x');
+                }
+            }
+
+            /**
+             * Updates numeric scores in the DOM
+             */
+            function updateScoreboard() {
+                scoreXEl.textContent = scores.X;
+                scoreOEl.textContent = scores.O;
+                scoreDrawEl.textContent = scores.draw;
+            }
+
+            /**
+             * Resets the board for a new round while alternating who goes first
+             */
+            function startNewRound(alternateStarter = true) {
+                boardState.fill(null);
+                isGameActive = true;
+
+                if (alternateStarter) {
+                    startingPlayer = startingPlayer === 'X' ? 'O' : 'X';
+                }
+                currentPlayer = startingPlayer;
+
+                // Clear cells
+                cells.forEach((cell, idx) => {
+                    cell.innerHTML = '';
+                    cell.classList.remove('taken', 'win', 'game-over');
+                    cell.setAttribute('aria-label', `Row ${Math.floor(idx / 3) + 1} Column ${(idx % 3) + 1}`);
+                });
+
+                // Hide winning line
+                winLine.classList.add('hidden');
+                winLine.style.width = '0px';
+
+                updateTurnUI();
+            }
+
+            /**
+             * Resets both scores and the current board
+             */
+            function resetAllScores() {
+                scores = { X: 0, O: 0, draw: 0 };
+                startingPlayer = 'X';
+                updateScoreboard();
+                startNewRound(false);
+            }
+
+            // Event Listeners
+            cells.forEach(cell => cell.addEventListener('click', handleCellClick));
+            newGameBtn.addEventListener('click', () => startNewRound(true));
+            resetScoresBtn.addEventListener('click', resetAllScores);
+
+            // Initialize UI
+            updateTurnUI();
+        });
+    </script>
+</body>
+</html>
