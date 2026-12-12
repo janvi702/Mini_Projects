@@ -1,0 +1,177 @@
+    <style>
+        /* Custom Theme & Animations */
+        :root {
+            --bg-gradient: radial-gradient(circle at top left, #1e293b, #0f172a);
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --cell-bg: rgba(15, 23, 42, 0.6);
+            --cell-hover: rgba(51, 65, 85, 0.8);
+            --x-color: #38bdf8;
+            --x-glow: rgba(56, 189, 248, 0.4);
+            --o-color: #fb7185;
+            --o-glow: rgba(251, 113, 133, 0.4);
+            --win-bg: rgba(16, 185, 129, 0.2);
+            --win-border: #10b981;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            color: #f8fafc;
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Glassmorphism Container */
+        .glass-panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Game Board Cells */
+        .cell {
+            background: var(--cell-bg);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            aspect-ratio: 1 / 1;
+        }
+
+        .cell:not(.taken):not(.game-over):hover {
+            background: var(--cell-hover);
+            transform: translateY(-2px);
+            border-color: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+        }
+
+        .cell:not(.taken):not(.game-over):active {
+            transform: scale(0.95);
+        }
+
+        /* SVG Drawing Animations for X and O */
+        .mark-svg {
+            width: 55%;
+            height: 55%;
+            overflow: visible;
+        }
+
+        .x-line {
+            stroke: var(--x-color);
+            stroke-width: 10;
+            stroke-linecap: round;
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+            animation: drawMark 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            filter: drop-shadow(0 0 8px var(--x-glow));
+        }
+
+        .x-line-2 {
+            animation-delay: 0.1s;
+        }
+
+        .o-circle {
+            stroke: var(--o-color);
+            stroke-width: 10;
+            stroke-linecap: round;
+            fill: none;
+            stroke-dasharray: 220;
+            stroke-dashoffset: 220;
+            animation: drawMark 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            filter: drop-shadow(0 0 8px var(--o-glow));
+        }
+
+        @keyframes drawMark {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        /* Winning Cell Highlight */
+        .cell.win {
+            background: var(--win-bg);
+            border-color: var(--win-border);
+            animation: pulseWin 1.5s infinite ease-in-out;
+        }
+
+        @keyframes pulseWin {
+            0%, 100% {
+                box-shadow: 0 0 15px rgba(16, 185, 129, 0.2);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 25px rgba(16, 185, 129, 0.5);
+                transform: scale(1.03);
+            }
+        }
+
+        /* Winning Strike Line Overlay */
+        .win-line {
+            position: absolute;
+            background: linear-gradient(90deg, #34d399, #10b981);
+            border-radius: 999px;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.8);
+            pointer-events: none;
+            z-index: 10;
+            transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-origin: left center;
+        }
+
+        /* Score Card Active Indicator */
+        .score-card {
+            transition: all 0.3s ease;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .score-card.active-x {
+            border-color: var(--x-color);
+            background: rgba(56, 189, 248, 0.1);
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.15);
+        }
+
+        .score-card.active-o {
+            border-color: var(--o-color);
+            background: rgba(251, 113, 133, 0.1);
+            box-shadow: 0 0 20px rgba(251, 113, 133, 0.15);
+        }
+
+        /* Custom Button Styling */
+        .btn-primary {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            box-shadow: 0 4px 14px 0 rgba(37, 99, 235, 0.39);
+            transition: all 0.2s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.5);
+            filter: brightness(1.1);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0) scale(0.97);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.2s ease;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.12);
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary:active {
+            transform: scale(0.97);
+        }
+    </style>
