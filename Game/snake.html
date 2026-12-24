@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Snake</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top left, #1e293b, #0f172a);
+            color: #f8fafc;
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.72);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.55);
+        }
+        canvas {
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 1rem;
+        }
+    </style>
+</head>
+<body class="p-4">
+    <main class="glass-panel w-full max-w-md rounded-3xl p-6 flex flex-col gap-4">
+        <header class="flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-extrabold bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent">
+                    NEON SNAKE
+                </h1>
+                <p id="status-msg" class="text-xs text-slate-400">Arrow keys or WASD to move</p>
+            </div>
+            <div class="flex gap-3 text-right">
+                <div class="bg-slate-900/70 px-3 py-1.5 rounded-xl border border-white/5">
+                    <div class="text-[10px] uppercase text-slate-400 font-bold">Score</div>
+                    <div id="score" class="text-lg font-extrabold text-emerald-400">0</div>
+                </div>
+                <div class="bg-slate-900/70 px-3 py-1.5 rounded-xl border border-white/5">
+                    <div class="text-[10px] uppercase text-slate-400 font-bold">Best</div>
+                    <div id="best" class="text-lg font-extrabold text-sky-400">0</div>
+                </div>
+            </div>
+        </header>
+
+        <canvas id="game" width="360" height="360" class="w-full aspect-square mx-auto"></canvas>
+
+        <div class="flex gap-3">
+            <button id="restart-btn" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 font-semibold text-sm cursor-pointer transition">
+                Restart Game
+            </button>
+            <button id="pause-btn" class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 font-semibold text-sm cursor-pointer transition">
+                Pause
+            </button>
+        </div>
+    </main>
+
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const bestEl = document.getElementById('best');
+        const statusEl = document.getElementById('status-msg');
+        const restartBtn = document.getElementById('restart-btn');
+        const pauseBtn = document.getElementById('pause-btn');
+
+        const GRID = 18;
+        const CELL = canvas.width / GRID;
+
+        let snake, dir, nextDir, food, score, best, gameOver, paused, tickCount, loopId;
+        best = Number(localStorage.getItem('snake_best') || 0);
+        bestEl.textContent = best;
+
+        function initGame() {
+            snake = [
+                { x: 9, y: 9 },
+                { x: 8, y: 9 },
+                { x: 7, y: 9 }
+            ];
+            dir = { x: 1, y: 0 };
+            nextDir = { x: 1, y: 0 };
+            score = 0;
+            gameOver = false;
+            paused = false;
+            tickCount = 0;
+            scoreEl.textContent = '0';
+            statusEl.textContent = 'Arrow keys or WASD to move';
+            pauseBtn.textContent = 'Pause';
+            spawnFood();
+            clearInterval(loopId);
+            loopId = setInterval(step, 125);
+            draw();
+        }
+
+        function spawnFood() {
+            const occupied = new Set(snake.map(s => `${s.x},${s.y}`));
+            const free = [];
+            for (let y = 0; y < GRID; y++) {
+                for (let x = 0; x < GRID; x++) {
+                    if (!occupied.has(`${x},${y}`)) free.push({ x, y });
+                }
+            }
+            food = free[Math.floor(Math.random() * free.length)];
+        }
+
+        function step() {
+            if (gameOver || paused) return;
+            tickCount++;
+            dir = nextDir;
+
+            const head = {
+                x: (snake[0].x + dir.x + GRID) % GRID,
+                y: (snake[0].y + dir.y + GRID) % GRID
+            };
+
+            // Fail if the snake's mouth/head collides with its own body
+            const hitSelf = snake.some(seg => seg.x === head.x && seg.y === head.y);
+            if (hitSelf) {
+                gameOver = true;
+                statusEl.textContent = 'Failed! Mouth touched your own body/tongue.';
+                draw();
+                return;
+            }
+
+            snake.unshift(head);
+
+            if (food && head.x === food.x && head.y === food.y) {
+                score++;
+                scoreEl.textContent = score;
+                if (score > best) {
+                    best = score;
+                    bestEl.textContent = best;
+                    localStorage.setItem('snake_best', String(best));
+                }
+                spawnFood();
+            } else {
+                snake.pop();
+            }
+
+            draw();
+        }
+
+        function drawTongue(head) {
+            const flick = Math.sin(tickCount * 0.7) > -0.2;
+            if (!flick) return;
+
+            const cx = (head.x + 0.5) * CELL;
+            const cy = (head.y + 0.5) * CELL;
+            const len = CELL * 0.55;
+            const tx = cx + dir.x * len;
+            const ty = cy + dir.y * len;
+
+            ctx.strokeStyle = '#fb7185';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx + dir.x * (CELL * 0.35), cy + dir.y * (CELL * 0.35));
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Subtle grid
+            ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+            for (let i = 0; i <= GRID; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * CELL, 0);
+                ctx.lineTo(i * CELL, canvas.height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, i * CELL);
+                ctx.lineTo(canvas.width, i * CELL);
+                ctx.stroke();
+            }
+
+            // Food point
+            if (food) {
+                ctx.fillStyle = '#38bdf8';
+                ctx.beginPath();
+                ctx.arc((food.x + 0.5) * CELL, (food.y + 0.5) * CELL, CELL * 0.34, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Tongue under/ahead of mouth
+            drawTongue(snake[0]);
+
+            // Snake body & head
+            snake.forEach((seg, i) => {
+                ctx.fillStyle = i === 0 ? '#34d399' : '#10b981';
+                ctx.beginPath();
+                ctx.roundRect(seg.x * CELL + 1.5, seg.y * CELL + 1.5, CELL - 3, CELL - 3, 5);
+                ctx.fill();
+            });
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#f8fafc';
+                ctx.font = '800 24px Inter, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('GAME OVER', canvas.width / 2, canvas.height / 2 - 8);
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '600 13px Inter, sans-serif';
+                ctx.fillText('Press Restart to try again', canvas.width / 2, canvas.height / 2 + 18);
+            }
+        }
+
+        window.addEventListener('keydown', (e) => {
+            const key = e.key.toLowerCase();
+            if ((key === 'arrowup' || key === 'w') && dir.y !== 1) nextDir = { x: 0, y: -1 };
+            if ((key === 'arrowdown' || key === 's') && dir.y !== -1) nextDir = { x: 0, y: 1 };
+            if ((key === 'arrowleft' || key === 'a') && dir.x !== 1) nextDir = { x: -1, y: 0 };
+            if ((key === 'arrowright' || key === 'd') && dir.x !== -1) nextDir = { x: 1, y: 0 };
+            if (key === ' ') {
+                e.preventDefault();
+                paused = !paused;
+                pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+            }
+        });
+
+        restartBtn.addEventListener('click', initGame);
+        pauseBtn.addEventListener('click', () => {
+            if (gameOver) return;
+            paused = !paused;
+            pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+        });
+
+        initGame();
+    </script>
+</body>
+</html>
