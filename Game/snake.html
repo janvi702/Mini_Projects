@@ -40,7 +40,7 @@
                 <h1 class="text-2xl font-extrabold bg-gradient-to-r from-emerald-400 to-sky-400 bg-clip-text text-transparent">
                     NEON SNAKE
                 </h1>
-                <p id="status-msg" class="text-xs text-slate-400">Arrow keys or WASD to move</p>
+                <p id="status-msg" class="text-xs text-slate-400">0.5x speed • Walls are lethal</p>
             </div>
             <div class="flex gap-3 text-right">
                 <div class="bg-slate-900/70 px-3 py-1.5 rounded-xl border border-white/5">
@@ -77,6 +77,9 @@
 
         const GRID = 18;
         const CELL = canvas.width / GRID;
+        const BASE_TICK_MS = 125;
+        const SPEED_MULTIPLIER = 0.5; // Half speed (250ms per step)
+        const TICK_MS = BASE_TICK_MS / SPEED_MULTIPLIER;
 
         let snake, dir, nextDir, food, score, best, gameOver, paused, tickCount, loopId;
         best = Number(localStorage.getItem('snake_best') || 0);
@@ -95,11 +98,11 @@
             paused = false;
             tickCount = 0;
             scoreEl.textContent = '0';
-            statusEl.textContent = 'Arrow keys or WASD to move';
+            statusEl.textContent = '0.5x speed • Walls are lethal';
             pauseBtn.textContent = 'Pause';
             spawnFood();
             clearInterval(loopId);
-            loopId = setInterval(step, 125);
+            loopId = setInterval(step, TICK_MS);
             draw();
         }
 
@@ -120,9 +123,18 @@
             dir = nextDir;
 
             const head = {
-                x: (snake[0].x + dir.x + GRID) % GRID,
-                y: (snake[0].y + dir.y + GRID) % GRID
+                x: snake[0].x + dir.x,
+                y: snake[0].y + dir.y
             };
+
+            // Fail if the snake leaves the boundary
+            const hitWall = head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID;
+            if (hitWall) {
+                gameOver = true;
+                statusEl.textContent = 'Failed! Out of bounds.';
+                draw();
+                return;
+            }
 
             // Fail if the snake's mouth/head collides with its own body
             const hitSelf = snake.some(seg => seg.x === head.x && seg.y === head.y);
